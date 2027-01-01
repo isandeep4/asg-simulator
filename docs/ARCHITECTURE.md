@@ -84,8 +84,8 @@ the next tick. This keeps the engine single-threaded and deterministic.
 | `api.py` | Local HTTP API (stdlib `http.server` + JSON) on `127.0.0.1:8765`. |
 | `cli.py` | `asg` command (click). Talks to the API, except `asg run`, which starts the engine. |
 
-Dependencies: `pydantic`, `pyyaml`, `docker` (Docker SDK), `httpx`, `click`, `rich` (tables
-in `describe`). Dev: `pytest`.
+Dependencies: `pydantic`, `pyyaml`, `docker` (Docker SDK), `click`. The CLI uses the
+standard library for HTTP and plain-text tables. Dev: `pytest`. Python 3.9+.
 
 ## Data model
 
