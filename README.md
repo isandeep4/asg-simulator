@@ -13,9 +13,9 @@ ASG behaviour without an AWS account or Kubernetes.
 
 | AWS ASG feature | Status | Notes |
 |---|---|---|
-| Min / max / desired capacity | Planned (M1) | Desired is clamped to `[min, max]` |
-| Availability zone balancing | Planned (M1) | Zones are labels (`a`, `b`, `c`) on containers |
-| Launch templates + versions | Planned (M1) | Image, env, command, version number |
+| Min / max / desired capacity | Done (M1) | Desired outside `[min, max]` is rejected, as in AWS |
+| Availability zone balancing | Done (M1) | Zones are labels (`a`, `b`, `c`) on containers; rebalancing launches before it terminates |
+| Launch templates + versions | Done (M1) | Image, env, command, version number |
 | EC2 health checks | Planned (M2) | Container state: running / exited / restarting |
 | ELB health checks | Planned (M2) | HTTP poll of `/health` on each instance |
 | Health check grace period | Planned (M2) | New instances are not health-checked until it expires |
@@ -27,7 +27,7 @@ ASG behaviour without an AWS account or Kubernetes.
 | Termination policies | Planned (M3) | Default: AZ balance → oldest template → oldest instance |
 | Scale-in protection | Planned (M3) | Per instance |
 | Instance refresh | Planned (M4) | Min/max healthy %, checkpoints, skip matching, rollback |
-| Scaling activities log | Planned (M1+) | Like `DescribeScalingActivities` |
+| Scaling activities log | Done (M1) | Like `DescribeScalingActivities` |
 | Lifecycle hooks | Later | `Pending:Wait` / `Terminating:Wait` |
 | Warm pools, mixed instances, Spot | Out of scope | |
 
@@ -36,16 +36,15 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it works.
 ## Prerequisites
 
 - **Docker Desktop** running (`docker ps` works).
-- **Python 3.11+**. The macOS system Python is 3.9, so install a newer one, e.g.
-  `brew install python@3.12` or `brew install uv`.
+- **Python 3.9+**. The macOS system Python (3.9) works.
 - Optional: [`hey`](https://github.com/rakyll/hey) or [`k6`](https://k6.io) for load
   generation (`brew install hey`).
 
-## Quick start (once M1 is built)
+## Quick start
 
 ```bash
 cd asg-simulator
-python3.12 -m venv .venv && source .venv/bin/activate
+python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 
 # Build the test application image (exposes /health, /burn-cpu, /metrics)
@@ -58,13 +57,22 @@ asg run examples/asg.yaml
 In a second terminal:
 
 ```bash
-asg describe                   # instances, zones, health, template version
+asg describe                   # instances, zones, state, template version, endpoint
 asg activities                 # scaling activity history
 asg set-desired 4              # like aws autoscaling set-desired-capacity
-asg start-refresh --min-healthy 75
-asg load --cpu 90 --for 120s   # make instances busy → watch target tracking scale out
-docker kill <container-id>     # simulate a crashed instance → watch replacement
-asg sick <instance-id>         # make /health fail → watch ELB-style replacement
+docker kill asg-web-<instance-id>   # simulate a crashed instance → watch replacement
+curl http://127.0.0.1:<port>/  # talk to an instance (port from asg describe)
+```
+
+Stop the engine with Ctrl-C. Containers keep running and the next `asg run` adopts
+them. `asg down` removes them.
+
+Coming in later milestones:
+
+```bash
+asg sick <instance-id>         # M2: make /health fail → watch ELB-style replacement
+asg load --cpu 90 --for 120s   # M3: make instances busy → watch target tracking scale out
+asg start-refresh --min-healthy 75   # M4
 ```
 
 ## Running the tests

@@ -1,0 +1,21 @@
+# Example ASG definition. Field names follow the AWS Auto Scaling API.
+# M1 supports capacity and zones only. Health checks, scaling policies and instance
+# refresh settings will be added here in later milestones.
+
+tickInterval: 1        # seconds between control loop passes
+apiPort: 8765          # local API used by the asg CLI
+
+groups:
+  - autoScalingGroupName: web
+    minSize: 1
+    maxSize: 6
+    desiredCapacity: 2
+    availabilityZones: [a, b, c]
+    launchTemplate:
+      version: 1
+      image: asg-sim/test-app:v1    # build it with: docker build -t asg-sim/test-app:v1 testapp/
+      port: 8080
+      cpus: 0.5                      # CPU limit per container, so "% CPU" is comparable later
+      memory: 128m
+      env:
+        LOG_LEVEL: info
